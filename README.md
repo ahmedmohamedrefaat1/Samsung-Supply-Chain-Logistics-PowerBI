@@ -222,9 +222,6 @@ python -m unittest discover -s tests -v
 
 ---
 
-## Author
-
-
 ## Author & Contact
 
 **Ahmed Mohamed Refaat** ·
