@@ -1,184 +1,232 @@
-# Samsung Supply Chain & Logistics | Power BI
+# Samsung Supply Chain & Logistics Analytics — Power BI
 
-### Five business functions. Ten connected tables. One supply chain story.
+### Five business functions. Ten connected tables. One audited end-to-end supply chain intelligence solution.
 
 > **Where does supply chain performance slow down — at the supplier, on the production floor, in inventory, or during delivery?**
 >
-> I built an interactive Power BI analytics solution to explore the journey from **procurement to customers** — connecting supplier performance, inventory, production, shipments, and sales in one decision-focused experience.
+> An interactive **Power BI Business Intelligence** solution backed by a **Galaxy Schema (Fact Constellation)** data model and an automated **Python data-audit & KPI verification suite** — connecting procurement, manufacturing, inventory, logistics, and commercial sales across 2023–2024 (`24,617` records).
 
-**Power BI** · **DAX** · **Power Query** · **Galaxy Schema / Fact Constellation** · **Business Intelligence** · **Supply Chain Analytics**
+**Power BI** · **DAX** · **Power Query (M)** · **Galaxy Schema** · **Supply Chain Analytics** · **Python QA Automation**
 
-![Samsung Supply Chain Dashboard — Overview](screenshots/overview.png)
+![Verified Executive Scorecard](assets/kpi-executive-summary.svg)
 
-<p align="center"><strong>Explore the full report:</strong> <a href="screenshots/suppliers.png">Suppliers</a> · <a href="screenshots/inventory-production.png">Inventory & Production</a> · <a href="screenshots/shipments.png">Shipments</a> · <a href="screenshots/customers-sales.png">Customers & Sales</a></p>
+<p align="center">
+  <strong>Jump to:</strong>
+  <a href="#executive-kpis-verified">Verified KPIs</a> ·
+  <a href="#interactive-dashboard-pages">Dashboard Pages</a> ·
+  <a href="#system-architecture--galaxy-schema">Architecture</a> ·
+  <a href="#audited-data-quality--dax-governance">Data &amp; DAX Audit</a> ·
+  <a href="#setup-usage--testing">Setup &amp; Testing</a> ·
+  <a href="#documentation--reports">Docs &amp; Reports</a>
+</p>
 
 ---
 
-## The business challenge
+## Project Overview & Business Challenge
 
-Supply chain performance is rarely defined by one KPI. Supplier lead times affect procurement planning; inventory levels must be balanced against production needs; delivery execution influences fulfillment; and sales performance completes the picture.
+Supply chain performance cannot be managed through isolated KPIs. Upstream supplier lead times shape procurement planning; manufacturing yield and inventory thresholds govern stock readiness; carrier capacity and customs execution impact fulfillment; and sales channel mix determines net profitability.
 
-**The goal:** provide a single interactive reporting experience that helps decision-makers explore operational efficiency, identify areas for investigation, and prioritize data-informed actions across the supply chain.
+**Objectives:**
+1. Unify five operational domains (**Procurement, Production, Inventory, Shipments, Sales**) inside a single conformed **Galaxy Schema** without flattening multi-grain fact tables.
+2. Deliver decision-focused executive and operational dashboards across six Power BI pages.
+3. Provide **version-controlled DAX and Power Query (M)** scripts alongside an automated **zero-dependency Python QA suite** that verifies schema integrity, primary keys, referential integrity, and KPI reconciliation.
 
-## At a glance
+> **Analytical Scope:** All figures reflect the included 2023–2024 CSV dataset (`2023-01-01` to `2024-12-31`, 731 days) in its native reporting units. This is an independent Business Intelligence portfolio project with no official Samsung affiliation.
 
-| Sales & profitability | Supply chain & fulfillment |
+---
+
+## Executive KPIs (Verified)
+
+All headline metrics below are independently reconciled against the 10 source CSV files via [`scripts/analyze_supply_chain.py`](scripts/analyze_supply_chain.py):
+
+| Sales & Profitability (`fact_sales` · 8,500 orders) | Supply Chain & Fulfillment (`23,852` fact rows) |
 |:--|:--|
-| **176.95M** net revenue | **7,500** shipment records |
-| **48.56M** profit | **75.29%** delivered shipment share |
-| **27.44%** profit margin | **573** delayed shipments |
-| **186.86M** gross revenue | **11.53 days** average procurement lead time |
-
-*Figures are calculated from the included project dataset and match the displayed dashboard KPIs at the report's overall level. Monetary figures retain the dataset's reporting units.*
-
-## Insights that stand out
-
-### 01 · Sales channels reveal where revenue is concentrated
-
-**Online contributed 73.24M (41.39%)** of net revenue, closely followed by **Retailers at 71.51M (40.41%)**. Direct sales accounted for **32.20M (18.20%)**.
-
-**Business direction:** compare margins, discount behavior, and product mix across channels to understand where growth is most valuable — not only where revenue is highest.
-
-### 02 · Delivery performance deserves a closer operational look
-
-Out of **7,500 shipment records**, **5,647** were marked **Delivered (75.29%)**, while **573 (7.64%)** were marked **Delayed**.
-
-**Carrier Capacity (90)** and **Documentation Issues (78)** represent **168 of the 573 delayed shipments — 29.3%** of recorded delay reasons.
-
-**Business direction:** prioritize carrier capacity planning and documentation workflows for further investigation. A shipment's current status should not be confused with an on-time delivery SLA.
-
-### 03 · Supplier lead times vary across locations
-
-The supplier analysis shows average procurement lead times of approximately **12.5 days for China** versus **9.4 days for Vietnam**, a gap of about **3.1 days**.
-
-**Business direction:** investigate supplier lead-time differences alongside quality scores, costs, and order quantities before making sourcing decisions.
-
-### 04 · Inventory demand for attention is not uniform across the year
-
-The inventory view shows approximately **19.4K units in October** compared with **10.4K in June** (monthly aggregated stock levels), suggesting noticeably different inventory positions across reporting months.
-
-**Business direction:** examine product-level stock levels against reorder points and safety-stock requirements to identify where replenishment policies may need closer review.
-
-> These are **descriptive observations**, not claims that specific operational interventions were implemented or caused improvements. Full supporting figures and possible actions are in [Business Insights](docs/business-insights.md).
+| **`176.95M`** Net Revenue (`186.86M` Gross · `9.92M` Discounts) | **`7,500`** Shipments (`19.42M` total freight spend) |
+| **`48.56M`** Net Profit (**`27.44%`** Profit Margin) | **`75.29%`** Delivered Shipment Share (`5,647` delivered) |
+| **`81.80%`** Revenue from Online (`41.39%`) + Retailer (`40.41%`) | **`573`** Delayed Shipments (`7.64%`; `29.3%` Capacity + Docs) |
+| **`187,130`** Total Units Sold across 5 global accounts | **`11.53 days`** Avg Procurement Lead Time (`2,200` POs) |
+| **`0.63%`** Audited Weighted Defect Rate (`24,102 / 3,830,447`) | **`39.8%`** Inventory Logs Below Reorder (`2.2%` below safety) |
 
 ---
 
-## Explore the dashboard
+## Key Business Insights
 
-The report includes a **Home/navigation page** and **five analytical pages**.
+1. **Channel Concentration vs. Margin Stability:** **Online (`73.24M`, `41.39%`)** and **Retailer (`71.51M`, `40.41%`)** generate **81.80%** of net revenue, while **Direct (`32.20M`, `18.20%`)** maintains a nearly identical margin (`27.49%` vs. `27.51%` Online and `27.35%` Retailer).
+2. **Actionable Delay Drivers:** Out of `573` delayed shipments, **Carrier Capacity (`90`)** and **Documentation Issues (`78`)** drive **`29.3%` (`168 / 573`)** of recorded delays — making carrier allocation and pre-shipment documentation checks the highest-leverage operational priorities.
+3. **Regional Sourcing Lead-Time Gap:** Suppliers in **Vietnam (`9.39d`)** and **India (`9.46d`)** outperform East Asian suppliers (**China `12.47d`**, **Japan `12.42d`**, **South Korea `12.38d`**, **Taiwan `12.37d`**) by roughly **3.0 days**, creating a clear sourcing trade-off against Tier-1 quality baselines (`97.8`–`99.2` vs. `95.9`–`96.8`).
+4. **Seasonal Inventory Swings & Threshold Pressure:** Monthly aggregated stock peaks in **October (`19,419`)** and **December (`19,175`)** versus **June (`10,430`)**, with **`39.8%`** of inventory observations sitting below their reorder point and **`2.2%`** below safety stock.
 
-### 1. Executive Overview · The entire supply chain in one view
+Full supporting breakdowns and prioritized recommendations are in [`docs/business-insights.md`](docs/business-insights.md).
 
-Track revenue, profit, procurement, inventory, and shipment KPIs. Move from the executive picture into functional views using dashboard navigation.
+---
+
+## Interactive Dashboard Pages
+
+The Power BI report ([`dashboard/Samsung.pbix`](dashboard/Samsung.pbix)) contains a **Home navigation screen** and **five analytical views**:
+
+### 1. Executive Overview
+High-level revenue, profit, margin, procurement, inventory, and logistics KPIs with direct navigation into each operational view.
 
 ![Executive Overview](screenshots/overview.png)
 
-### 2. Supplier Analysis · Cost, quality, and lead time
-
-Compare supplier lead times by company and country, monitor purchasing costs and order volumes, and explore supplier quality scores.
+### 2. Supplier & Procurement Analysis
+Supplier lead times by country and vendor, monthly purchasing cost/order quantity toggle (`Cost_Qty_Supplier` field parameter), and quality scores.
 
 ![Supplier Analysis](screenshots/suppliers.png)
 
-### 3. Inventory & Production · Stock readiness meets manufacturing performance
-
-Explore inventory quantities, reorder points, safety-stock indicators, and production defects by product and month.
+### 3. Inventory & Production Performance
+Monthly inventory trajectories, safety stock and reorder point comparisons, and manufacturing defect analysis by product.
 
 ![Inventory and Production](screenshots/inventory-production.png)
 
-### 4. Shipment Analysis · Visibility into logistics execution
-
-Monitor shipment statuses, carrier-level delays, delay reasons, and shipping costs over time.
+### 4. Shipment & Logistics Execution
+Carrier-level delivery vs. delay breakdowns, status share, monthly freight spend (`19.42M`), and root-cause delay reasons.
 
 ![Shipment Analysis](screenshots/shipments.png)
 
-### 5. Customer & Sales Analysis · Revenue, profit, and channels
-
-Analyze revenue and profit by customer, product, and channel alongside discounts and category-level demand.
+### 5. Customer & Sales Performance
+Revenue, profit, and MoM growth trends, channel distribution, category scatter analysis, and product-level discounting.
 
 ![Customer and Sales Analysis](screenshots/customers-sales.png)
 
 <details>
-<summary><strong>See the Home / Navigation screen</strong></summary>
+<summary><strong>View Home / Navigation Screen &amp; Power BI Model View</strong></summary>
 
-![Home / Navigation](screenshots/home.png)
+#### Home / Navigation Page
+![Home Navigation](screenshots/home.png)
+
+#### Power BI Model View (Galaxy Schema)
+![Power BI Data Model](screenshots/data-model.png)
 
 </details>
 
 ---
 
-## The data model · Galaxy Schema
+## System Architecture & Galaxy Schema
 
-This project uses a **fact constellation (Galaxy Schema)** structure: multiple fact tables are organized around shared business dimensions to support analytics across functional areas.
+![Galaxy Schema Architecture](assets/galaxy-schema-architecture.svg)
 
-| Five fact tables | Five dimension tables |
-|:--|:--|
-| `fact_sales` | `dim_customer` |
-| `fact_procurement` | `dim_supplier` |
-| `fact_inventory` | `dim_product` |
-| `fact_production` | `dim_facility` |
-| `fact_shipment` | `dim_date` |
+| Layer | Components | Details |
+|:--|:--|:--|
+| **Source Data (`data/`)** | 5 Dimensions + 5 Facts (`10` CSVs) | `24,617` rows spanning `2023-01-01` to `2024-12-31` |
+| **Ingestion (`powerquery/`)** | [`load_tables.m`](powerquery/load_tables.m) | Parameterized `DataFolderPath` loader + SKU disambiguation |
+| **Semantic Model (`dashboard/`, `dax/`)** | [`Samsung.pbix`](dashboard/Samsung.pbix) + [`corrected_measures.dax`](dax/corrected_measures.dax) | Galaxy Schema (`1:*`), `MeasuresTable`, `Cost_Qty_Supplier` |
+| **QA & Verification (`scripts/`, `tests/`)** | [`analyze_supply_chain.py`](scripts/analyze_supply_chain.py) + [`test_data_and_kpis.py`](tests/test_data_and_kpis.py) | Zero-dependency Python 3 audit & unittest suite (`< 0.3s`) |
 
-The report also contains supporting calculation tables, including `MeasuresTable` and `Cost_Qty_Supplier`. The table pairings above are **inventory lists**, not one-to-one mappings.
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/data-dictionary.md`](docs/data-dictionary.md), and [`docs/model-and-kpis.md`](docs/model-and-kpis.md) for complete technical specifications.
 
-![Power BI Galaxy Schema / Data Model](screenshots/data-model.png)
+---
 
-### What I worked on
+## Audited Data Quality & DAX Governance
 
-- **Data preparation:** organized the supplied CSV source tables for reporting with Power Query.
-- **Data modeling:** built a multi-fact model with shared dimensions to connect the major supply chain functions.
-- **DAX measures:** created business metrics for revenue, profit, margin, supplier lead time, inventory, production, and shipment performance.
-- **Interactive analytics:** designed KPI cards, trend charts, categorical comparisons, slicers, and page navigation for different operational audiences.
-- **Business storytelling:** structured five functional pages around questions a supply chain team needs to answer.
+A rigorous technical audit (documented in [`reports/PROJECT_AUDIT.md`](reports/PROJECT_AUDIT.md)) verified all source data and `.pbix` internals and surfaced concrete findings transparently:
 
-For table details and definitions, see the [Data Dictionary](docs/data-dictionary.md) and [Model & KPI Guide](docs/model-and-kpis.md).
+- **15 / 18 Foreign Key Checks Pass 100%:** `fact_sales`, `fact_procurement`, `fact_production`, and `fact_inventory` have zero orphan keys and zero primary key duplicates; all `8,500` sales rows pass exact `gross - discount = net` and `net - cost = profit` formula checks.
+- **Identified `fact_shipment` Orphan Keys:** `fact_shipment.csv` contains synthetic IDs exceeding the trimmed dimension tables (`55.23%` orphan `product_id`, `100%` orphan `facility_id`, `70.60%` orphan `customer_id`). Original CSVs are preserved untouched for PBIX parity, and the issue is explicitly flagged in the audit and test suite.
+- **Ready-to-Apply DAX Corrections ([`dax/corrected_measures.dax`](dax/corrected_measures.dax)):** Provides corrected DAX formulas for six audited PBIX metric/labeling discrepancies (`Weighted Defect Rate % = 0.63%` vs. raw defective count, `Weighted Procurement Unit Cost = 604.67` vs. catalog average `880.71`, `Delivered Shipment Quantity = 2,148,375` vs. sales units `187K`, `Total Stock Units` vs. `Estimated Inventory Value`, `Annualized Inventory Turnover`, and `Delivered Shipment Share %` vs. SLA "Perfect Order").
 
-## Repository contents
+---
+
+## Project Structure
 
 ```text
 Samsung-Supply-Chain-Logistics-PowerBI/
 ├── README.md
+├── LICENSE
+├── .gitignore
 ├── dashboard/
-│   └── Samsung.pbix
-├── data/
-│   ├── dim_customer.csv
-│   ├── dim_date.csv
-│   ├── dim_facility.csv
-│   ├── dim_product.csv
-│   ├── dim_supplier.csv
-│   ├── fact_inventory.csv
-│   ├── fact_procurement.csv
-│   ├── fact_production.csv
-│   ├── fact_sales.csv
-│   └── fact_shipment.csv
-├── screenshots/
-│   ├── home.png
-│   ├── overview.png
-│   ├── suppliers.png
-│   ├── inventory-production.png
-│   ├── shipments.png
-│   ├── customers-sales.png
-│   └── data-model.png
-└── docs/
-    ├── business-insights.md
-    ├── data-dictionary.md
-    └── model-and-kpis.md
+│   └── Samsung.pbix                         # Interactive Power BI report (6 pages)
+├── data/                                    # 10 CSV source tables (5 dims + 5 facts)
+├── dax/
+│   └── corrected_measures.dax               # Audited, ready-to-apply DAX measure library
+├── powerquery/
+│   └── load_tables.m                        # Parameterized Power Query (M) ingestion script
+├── scripts/
+│   ├── analyze_supply_chain.py              # Zero-dependency Python KPI & data audit engine
+│   └── generate_diagrams.py                 # Generates SVG architecture & scorecard assets
+├── tests/
+│   └── test_data_and_kpis.py                # Automated unittest verification suite
+├── assets/
+│   ├── galaxy-schema-architecture.svg       # Vector Galaxy Schema architecture diagram
+│   └── kpi-executive-summary.svg            # Vector verified executive KPI scorecard
+├── screenshots/                             # 7 real Power BI report & model screenshots
+├── docs/
+│   ├── ARCHITECTURE.md                      # End-to-end system & semantic architecture
+│   ├── data-dictionary.md                   # Complete 10-table schema & column dictionary
+│   ├── model-and-kpis.md                    # Galaxy Schema & PBIX vs. audited KPI guide
+│   ├── business-insights.md                 # Verified analytical insights & roadmap
+│   ├── GITHUB_PUBLICATION.md                # GitHub metadata, topics & release checklist
+│   ├── LINKEDIN_PUBLICATION.md              # LinkedIn project entry & announcement post
+│   └── INTERVIEW_PREP.md                    # Technical interview Q&A grounded in the project
+├── reports/
+│   ├── PROJECT_AUDIT.md                     # Comprehensive technical, BI, data & UX audit
+│   ├── IMPLEMENTATION_REPORT.md             # Log of all fixes, scripts & assets delivered
+│   ├── PERFORMANCE_REPORT.md                # Measured runtime benchmarks & BI tuning guide
+│   ├── SECURITY_REVIEW.md                   # Security, PII, external URL & PBIX review
+│   ├── TESTING_REPORT.md                    # Automated verification results & coverage
+│   └── FINAL_DELIVERY_REPORT.md             # Quality gates & publication readiness sign-off
+└── Samsung_Supply_Chain_Analytics_Presentation.pptx
 ```
-
-## Open and explore the Power BI report
-
-1. Download [`dashboard/Samsung.pbix`](dashboard/Samsung.pbix).
-2. Open the report with **Microsoft Power BI Desktop**.
-3. Use the **Home** page to navigate between the five analytical views, or open report pages directly.
-4. Explore the filters, KPI cards, trends, and category breakdowns. The ten underlying CSV source files are included in [`data/`](data/).
-
-If you need to **refresh** the imported data on your computer, update the source paths in **Power Query** to point to your local `data/` directory.
-
-**Dataset reference:** [Project dataset and assets folder](https://drive.google.com/drive/folders/18b7oPFTuvEIxb5c79WNc-5AMij88Tclm).
 
 ---
 
-### Let's connect
+## Setup, Usage & Testing
 
-Interested in **Power BI, Business Intelligence, Data Analytics, or Supply Chain Analytics**? Explore the dashboard, review the data model, and connect with me through my GitHub profile.
+### 1. Explore the Power BI Dashboard
+1. Clone or download this repository.
+2. Open [`dashboard/Samsung.pbix`](dashboard/Samsung.pbix) in **Microsoft Power BI Desktop**.
+3. Navigate from the **Home** page into the five analytical views.
+4. To refresh locally from [`data/`](data/), apply the `DataFolderPath` parameter in [`powerquery/load_tables.m`](powerquery/load_tables.m) and optionally paste the audited measures from [`dax/corrected_measures.dax`](dax/corrected_measures.dax).
 
-**Built with Power BI — from raw business data to an interactive analytics experience.**
+### 2. Run the Automated Python KPI & Audit Engine
+Requires **Python 3.10+** (no third-party packages required):
+
+```bash
+python scripts/analyze_supply_chain.py
+```
+
+Export full JSON output:
+
+```bash
+python scripts/analyze_supply_chain.py --json-out outputs/kpi_audit.json
+```
+
+### 3. Run the Automated Verification Test Suite
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+---
+
+## Documentation & Reports
+
+| Document | Purpose |
+|:--|:--|
+| [`docs/data-dictionary.md`](docs/data-dictionary.md) | Verified 10-table schema, row counts, keys, and data notes |
+| [`docs/model-and-kpis.md`](docs/model-and-kpis.md) | Galaxy Schema relationships & PBIX vs. audited KPI reconciliation |
+| [`docs/business-insights.md`](docs/business-insights.md) | Descriptive findings across all 5 functions + action roadmap |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | End-to-end BI & QA architecture diagram and constraints |
+| [`reports/PROJECT_AUDIT.md`](reports/PROJECT_AUDIT.md) | Full technical, BI, visual UX, and data-integrity audit |
+| [`reports/TESTING_REPORT.md`](reports/TESTING_REPORT.md) | Automated test execution results and limitations |
+| [`reports/SECURITY_REVIEW.md`](reports/SECURITY_REVIEW.md) | Privacy, PII, external URL, and PBIX metadata review |
+
+---
+
+## Limitations & Future Improvements
+
+- **Binary `.pbix` Recompilation:** Applying the audited DAX measures (`dax/corrected_measures.dax`) and visual UX fixes (removing the duplicate lead-time chart, fixing the `"Saftey"` typo, formatting `Discount %`, and differentiating Shipment titles) inside `dashboard/Samsung.pbix` requires Microsoft Power BI Desktop.
+- **Upstream `fact_shipment` Key Alignment:** Generating or mapping consistent dimension IDs for `fact_shipment` will enable full cross-filtering by `dim_facility`, `dim_product`, and `dim_customer`.
+- **Self-Hosted Product Thumbnails:** Replacing third-party `i.ibb.co` URLs in `dim_product.csv` with repository-hosted or Azure Blob assets eliminates external link rot.
+- **Time-Intelligence & SLA Tracking:** Adding promised-delivery-date columns enables true On-Time-In-Full (OTIF) SLA measurement beyond snapshot `status`.
+
+---
+
+## Author
+
+**Ahmed Mohamed Refaat**
+
+- GitHub: [https://github.com/ahmedmohamedrefaat1](https://github.com/ahmedmohamedrefaat1)
+- LinkedIn: [https://www.linkedin.com/in/ahmedmohamedrefaat1/](https://www.linkedin.com/in/ahmedmohamedrefaat1/)
+
+Licensed under the [MIT License](LICENSE).

@@ -1,0 +1,193 @@
+/* ============================================================================
+   Samsung Supply Chain & Logistics — Audited & Corrected DAX Measure Library
+   Author: Ahmed Mohamed Refaat (https://github.com/ahmedmohamedrefaat1)
+   Purpose: Ready-to-use DAX measures for `MeasuresTable` in dashboard/Samsung.pbix.
+            Resolves KPI labeling, aggregation, and naming issues identified
+            during the technical audit (see reports/PROJECT_AUDIT.md).
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. SALES & PROFITABILITY MEASURES (fact_sales)
+   ---------------------------------------------------------------------------- */
+
+Gross Revenue =
+SUM ( fact_sales[gross_revenue] )
+
+Net Revenue =
+SUM ( fact_sales[net_revenue] )
+
+Total Discount Amount =
+SUM ( fact_sales[discount_amount] )
+
+Total Sales Cost (COGS) =
+SUM ( fact_sales[total_cost] )
+
+Total Profit =
+SUM ( fact_sales[profit] )
+
+Profit Margin % =
+DIVIDE ( [Total Profit], [Net Revenue], 0 )
+
+Total Quantity Sold =
+SUM ( fact_sales[quantity_sold] )
+
+/* Weighted discount rate (replaces unformatted unweighted average / donut share) */
+Effective Discount % =
+DIVIDE ( [Total Discount Amount], [Gross Revenue], 0 )
+
+Average Order Discount % =
+DIVIDE ( AVERAGE ( fact_sales[discount_pct] ), 100, 0 )
+
+MoM Revenue Growth % =
+VAR CurrentRev = [Net Revenue]
+VAR PrevMonthRev =
+    CALCULATE ( [Net Revenue], PREVIOUSMONTH ( dim_date[date] ) )
+RETURN
+    DIVIDE ( CurrentRev - PrevMonthRev, PrevMonthRev )
+
+
+/* ----------------------------------------------------------------------------
+   2. PROCUREMENT & SUPPLIER MEASURES (fact_procurement)
+   ---------------------------------------------------------------------------- */
+
+Total Purchase Orders =
+COUNTROWS ( fact_procurement )
+
+Total Order Quantity =
+SUM ( fact_procurement[order_quantity] )
+
+Total Procurement Cost =
+SUM ( fact_procurement[total_cost] )
+
+/* FIX: Previously averaged static dim_product[unit_cost] (880.71).
+   Weighted procurement unit cost = 604.67; unweighted PO average = 645.77. */
+Weighted Procurement Unit Cost =
+DIVIDE ( [Total Procurement Cost], [Total Order Quantity], 0 )
+
+Average PO Unit Cost =
+AVERAGE ( fact_procurement[unit_cost] )
+
+Average Lead Time (Days) =
+AVERAGE ( fact_procurement[lead_time_days] )
+
+Average Supplier Quality Score =
+AVERAGE ( fact_procurement[quality_score] )
+
+Active Suppliers =
+DISTINCTCOUNT ( dim_supplier[supplier_id] )
+
+
+/* ----------------------------------------------------------------------------
+   3. INVENTORY & PRODUCTION MEASURES (fact_inventory, fact_production)
+   ---------------------------------------------------------------------------- */
+
+/* FIX: Previously labeled "Inventory value" while showing 160K unit count. */
+Total Stock Units =
+SUM ( fact_inventory[stock_level] )
+
+/* True monetary inventory valuation using catalog unit cost */
+Estimated Inventory Value =
+SUMX (
+    fact_inventory,
+    fact_inventory[stock_level] * RELATED ( dim_product[unit_cost] )
+)
+
+Total Safety Stock Units =
+SUM ( fact_inventory[safety_stock_level] )
+
+Total Reorder Point Units =
+SUM ( fact_inventory[reorder_point] )
+
+Stockout Risk Observations =
+CALCULATE (
+    COUNTROWS ( fact_inventory ),
+    FILTER (
+        fact_inventory,
+        fact_inventory[stock_level] < fact_inventory[safety_stock_level]
+    )
+)
+
+Stockout Risk % =
+DIVIDE ( [Stockout Risk Observations], COUNTROWS ( fact_inventory ), 0 )
+
+Below Reorder Point Observations =
+CALCULATE (
+    COUNTROWS ( fact_inventory ),
+    FILTER (
+        fact_inventory,
+        fact_inventory[stock_level] < fact_inventory[reorder_point]
+    )
+)
+
+Below Reorder Point % =
+DIVIDE ( [Below Reorder Point Observations], COUNTROWS ( fact_inventory ), 0 )
+
+/* FIX: Replaces 1.35K ratio (total 2-year qty / single-row average stock).
+   Computes annualized COGS divided by average monthly total inventory value. */
+Annualized Inventory Turnover =
+VAR YearsInScope =
+    DIVIDE ( DISTINCTCOUNT ( dim_date[date] ), 365.25, 1 )
+VAR AnnualizedCOGS =
+    DIVIDE ( [Total Sales Cost (COGS)], YearsInScope, 0 )
+VAR AvgMonthlyInvValue =
+    AVERAGEX (
+        VALUES ( dim_date[month] ),
+        [Estimated Inventory Value]
+    )
+RETURN
+    DIVIDE ( AnnualizedCOGS, AvgMonthlyInvValue, 0 )
+
+Total Units Produced =
+SUM ( fact_production[quantity_produced] )
+
+Total Defective Units =
+SUM ( fact_production[defective_units] )
+
+Average Defective Units per Batch =
+AVERAGE ( fact_production[defective_units] )
+
+/* FIX: Previously `Defect_Rate` displayed SUM(defective_units) (e.g., 4.3K).
+   True weighted defect rate across 4,500 batches is 0.63%. */
+Weighted Defect Rate % =
+DIVIDE ( [Total Defective Units], [Total Units Produced], 0 )
+
+
+/* ----------------------------------------------------------------------------
+   4. SHIPMENT & LOGISTICS MEASURES (fact_shipment)
+   ---------------------------------------------------------------------------- */
+
+Total Shipments =
+COUNTROWS ( fact_shipment )
+
+Total Shipping Cost =
+SUM ( fact_shipment[shipping_cost] )
+
+Total Shipment Quantity =
+SUM ( fact_shipment[quantity] )
+
+Delivered Shipments =
+CALCULATE (
+    COUNTROWS ( fact_shipment ),
+    fact_shipment[status] = "Delivered"
+)
+
+/* FIX: Clarifies snapshot Delivered status share (75.29%) vs. SLA "Perfect Order". */
+Delivered Shipment Share % =
+DIVIDE ( [Delivered Shipments], [Total Shipments], 0 )
+
+/* FIX: Previously displayed 187K (fact_sales[quantity_sold]) instead of
+   actual delivered shipment units (2,148,375). */
+Delivered Shipment Quantity =
+CALCULATE (
+    SUM ( fact_shipment[quantity] ),
+    fact_shipment[status] = "Delivered"
+)
+
+Delayed Shipments =
+CALCULATE (
+    COUNTROWS ( fact_shipment ),
+    fact_shipment[status] = "Delayed"
+)
+
+Delayed Shipment Share % =
+DIVIDE ( [Delayed Shipments], [Total Shipments], 0 )
